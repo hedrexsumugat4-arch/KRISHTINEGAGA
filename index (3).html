@@ -1,0 +1,215 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}</style>
+<title>Sorry na, pwede ba?</title>
+<meta name="claude:search" content="A Taglish apology letter page shown one note at a time, ending with a date invitation for December 30 with yes and no choices. Looks like a paper note on a blue background.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;700&display=swap">
+<style>
+/* one paper note, centered, on a blue sky */
+:root{--sky:#2f4b8f;--paper:#fffdf7;--ink:#1f2a48;--sun:#ffc94a;--rose:#d9456f;--line:#dbe3f5}
+body{background:var(--sky);color:var(--ink);font-family:Nunito,system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{width:100%;max-width:420px;background:var(--paper) repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);padding:32px 24px;border-radius:6px;box-shadow:0 18px 40px #0006;text-align:center;transform:rotate(-1deg);box-sizing:border-box}
+h1{font:700 2.6rem/1.1 Caveat,cursive;margin:0 0 16px;text-wrap:balance}
+p{font-size:1.05rem;line-height:32px;margin:0 0 24px}
+.icon{font-size:3rem;margin-bottom:8px}
+button{font:700 1rem Nunito,system-ui,sans-serif;border:2px solid var(--ink);border-radius:999px;padding:12px 22px;cursor:pointer;background:var(--sun);color:var(--ink);margin:4px}
+button.alt{background:var(--paper)}
+#yes,#no{transition:all .25s ease;max-width:100%}
+#yes{display:block;margin:0 auto 16px}
+button:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.date{font:700 2rem Caveat,cursive;color:var(--rose);margin-bottom:16px}
+section{animation:in .5s ease}
+@keyframes in{from{transform:translateY(8px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){section{animation:none}}
+</style>
+
+<main id="note" aria-live="polite"></main>
+
+<script>
+// ===== PALITAN MO ITO =====
+const PANGALAN = "Krishtine";   // pangalan ng crush mo
+const MULA = "Hedrexpogi";        // pangalan mo
+const KASALANAN = "Alam kong may nagawa akong hindi okay, at hindi ko gustong palampasin na lang.";
+const ACCESS_KEY = "421c3384-cc3b-4476-afbc-1b89339941d1";
+// ==========================
+
+const pages = [
+  {i:"🥺", h:`Hi ${PANGALAN}, may sasabihin ako`, p:"Sandali lang 'to, promise. Basahin mo hanggang dulo ha?", b:"Sige, ano 'yon?"},
+  {i:"🙇", h:"Sorry.", p:KASALANAN, b:"Tuloy mo"},
+  {i:"🌷", h:"Walang palusot", p:"Hindi ko idadahilan. Mahalaga ka sa akin, kaya gusto kong bumawi nang maayos.", b:"Paano ka babawi?"}
+];
+const note = document.getElementById("note");
+let n = 0;
+const show = html => note.innerHTML = `<section>${html}</section>`;
+function next(){
+  const x = pages[n];
+  if (x) { show(`<div class="icon">${x.i}</div><h1>${x.h}</h1><p>${x.p}</p><button id="go">${x.b}</button>`); go.onclick = () => { n++; next(); }; return; }
+  show(`<div class="icon">☕</div><h1>Date tayo?</h1><div class="date">Miyerkules, December 30</div><p>Rizal Day, holiday! Ikaw pumili ng kakainin, ako bahala sa bayad. Ma-e-email sa akin ang sagot mo, oo man o hindi.</p><button id="yes">Sige, G ako</button><button class="alt" id="no">Hindi muna</button>`);
+  // isang function para sa OO at HINDI
+  const sagot = async (oo) => {
+    const card = msg => {
+      show(`<div class="icon">${oo ? "🥰" : "🤍"}</div><h1>${oo ? "Yehey! Salamat!" : "Okay lang"}</h1><p>${msg}</p><button class="alt" id="back">Balik</button>`);
+      back.onclick = next;
+    };
+    const dulo = oo ? "Kita tayo sa December 30!" : "Walang pilitan. Sorry pa rin, at salamat sa pagbabasa.";
+    card("Sinasabi ko na kay " + MULA + "...");
+    try {
+      const r = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "Accept": "application/json"},
+        body: JSON.stringify({
+          access_key: ACCESS_KEY,
+          subject: PANGALAN + (oo ? " said OO!" : " said HINDI"),
+          sagot: oo ? "OO, G siya sa December 30" : "HINDI muna"
+        })
+      });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error("hindi na-send");
+      card("Alam na ni " + MULA + ". " + dulo);
+    } catch (e) {
+      card("I-screenshot mo 'to at i-send kay " + MULA + ". " + dulo);
+    }
+  };
+  yes.onclick = () => sagot(true);
+  let ilan = 0;
+  no.onclick = () => {
+    ilan++;
+    // pang-anim na click: tanggapin na ang sagot niya
+    if (ilan > 5) { sagot(false); return; }
+    // lumalaki ang yes
+    yes.style.fontSize = (1 + ilan * 0.3) + "rem";
+    yes.style.padding = (12 + ilan * 4) + "px " + (22 + ilan * 5) + "px";
+    // lumilipat ang ayaw, salitan kaliwa at kanan
+    const max = Math.max(0, (note.clientWidth - no.offsetWidth) / 2 - 20);
+    const x = (ilan % 2 ? -1 : 1) * max * (0.5 + Math.random() * 0.5);
+    const y = Math.round(Math.random() * 60);
+    no.style.transform = `translate(${x}px, ${y}px)`;
+    no.textContent = ["Sure ka?", "Weh, di nga?", "Isip ka muna", "Please?", "Last na 'to"][ilan - 1];
+  };
+}
+next();
+</script>
+<style>
+#ulan{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#ulan span{position:absolute;top:-10vh;animation:hulog linear infinite}
+@keyframes hulog{to{transform:translateY(120vh) rotate(360deg)}}
+main{position:relative;z-index:1}
+</style>
+
+<div id="ulan" aria-hidden="true"></div>
+<audio id="kanta" src="Magnolia Celebration - Magnolia (Lyrics).mp3" loop></audio>
+
+<script>
+// umuulan na bulaklak
+const bulaklak = ["🌸","🌷","🌺","🌼","💐"];
+for (let i = 0; i < 35; i++) {
+  const f = document.createElement("span");
+  f.textContent = bulaklak[i % bulaklak.length];
+  f.style.left = Math.random() * 100 + "%";
+  f.style.fontSize = 16 + Math.random() * 20 + "px";
+  f.style.animationDuration = 6 + Math.random() * 8 + "s";
+  f.style.animationDelay = -Math.random() * 14 + "s";
+  document.getElementById("ulan").appendChild(f);
+}
+// tutugtog sa unang click niya
+document.addEventListener("click", () => {
+  document.getElementById("kanta").play().catch(() => {});
+}, { once: true });
+</script>
+
+<style>
+:root{
+  --sky:#f48fb1;    /* background */
+  --paper:#fff5f8;  /* kulay ng papel */
+  --ink:#6d1b45;    /* text at border */
+  --sun:#ffb3d1;    /* main button */
+  --rose:#d81b60;   /* date */
+  --line:#fbd3e2;   /* guhit ng papel */
+}
+body{background:linear-gradient(160deg,#ffc1d9,var(--sky)) fixed}
+</style>
+
+<style>
+#bukas{position:fixed;inset:0;z-index:5;width:100%;margin:0;border:0;border-radius:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  background:linear-gradient(160deg,#ffc1d9,#f48fb1);color:#6d1b45;
+  font:700 2.2rem Caveat,cursive}
+#bukas b{font-size:5rem}
+#bukas[hidden]{display:none}
+</style>
+
+<button id="bukas"><b>💌</b>May sulat ka, Krishtine<br>I-tap para buksan</button>
+
+<script>
+document.getElementById("bukas").onclick = function () {
+  document.getElementById("kanta").play().catch(() => {});
+  this.hidden = true;
+};
+</script>
+
+<style>
+/* lumulutang at kumakaway ang envelope */
+#bukas b{display:block;animation:lutang 2s ease-in-out infinite}
+@keyframes lutang{
+  0%,100%{transform:translateY(0) rotate(-6deg) scale(1)}
+  50%{transform:translateY(-18px) rotate(6deg) scale(1.12)}
+}
+/* tumitibok ang text */
+#bukas{animation:tibok 1.4s ease-in-out infinite alternate}
+@keyframes tibok{
+  from{text-shadow:0 0 0 #fff}
+  to{text-shadow:0 0 16px #fff}
+}
+/* puso sa paligid */
+#bukas::before,#bukas::after{content:"💗";position:absolute;font-size:2.5rem;animation:akyat 3s ease-in infinite}
+#bukas::before{left:18%;bottom:20%}
+#bukas::after{right:18%;bottom:30%;animation-delay:1.5s}
+@keyframes akyat{
+  from{transform:translateY(0) scale(.6);opacity:0}
+  30%{opacity:1}
+  to{transform:translateY(-160px) scale(1.3);opacity:0}
+}
+</style>
+
+<script>
+const k = document.getElementById("kanta");
+const SIMULA = 100;   // 1:40 = 100 seconds
+k.loop = false;
+
+document.getElementById("bukas").onclick = function () {
+  this.hidden = true;
+  k.volume = 0.05;            // mahina muna
+  k.currentTime = SIMULA;
+  k.play().catch(() => {});
+
+  const lakas = setInterval(() => {
+    k.volume = Math.min(1, k.volume + 0.05);   // palakas nang palakas
+    if (k.volume >= 1) clearInterval(lakas);
+  }, 400);                    // mga 8 seconds bago full
+};
+
+// pag natapos, balik sa 1:40
+k.onended = () => { k.currentTime = SIMULA; k.play(); };
+</script>
+
+<style>
+body{flex-direction:column}
+#stickers{position:relative;z-index:2;display:flex;justify-content:center;align-items:flex-end;gap:8px;margin-bottom:-20px}
+#stickers img{width:90px;height:90px;object-fit:contain;filter:drop-shadow(0 4px 6px #0004);animation:kembot 2s ease-in-out infinite}
+#stickers img:nth-child(2){width:120px;height:120px;animation-delay:.3s}
+#stickers img:nth-child(3){animation-delay:.6s}
+@keyframes kembot{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) translateY(-8px)}}
+</style>
+
+<div id="stickers">
+  <img src="sticker1.png" alt="" onerror="this.remove()">
+  <img src="sticker2.png" alt="" onerror="this.remove()">
+  <img src="sticker3.png" alt="" onerror="this.remove()">
+</div>
+
+<script>
+// ilipat ang stickers sa taas ng note
+document.querySelector("main").before(document.getElementById("stickers"));
+</script>
